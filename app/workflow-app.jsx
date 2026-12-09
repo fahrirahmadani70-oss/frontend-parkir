@@ -13,6 +13,8 @@ const icons = {
   entry: <><path d="M4 12h14M12 6l6 6-6 6M20 5v14" /></>,
   exit: <><path d="M20 12H6m6-6-6 6 6 6M4 5v14" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8" /></>,
   chevron: <path d="m9 18 6-6-6-6" />,
   down: <path d="m7 10 5 5 5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -29,6 +31,31 @@ const icons = {
 
 function Icon({ name, size = 18 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
+}
+
+function PasswordField({ value, onChange, autoComplete, placeholder, required, minLength }) {
+  const [visible, setVisible] = useState(false);
+
+  return <span className="password-input-wrap">
+    <input
+      type={visible ? "text" : "password"}
+      autoComplete={autoComplete}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      required={required}
+      minLength={minLength}
+    />
+    <button
+      className="password-toggle"
+      type="button"
+      onClick={() => setVisible((current) => !current)}
+      aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+      aria-pressed={visible}
+    >
+      <Icon name={visible ? "eyeOff" : "eye"} size={18} />
+    </button>
+  </span>;
 }
 
 const roles = [
@@ -63,6 +90,10 @@ const roleNames = {
 };
 
 const currency = (amount = 0) => `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
+const formatIntegerInput = (value) => {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits ? Number(digits).toLocaleString("id-ID") : "";
+};
 const dateTime = (value) => value ? new Date(value).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "—";
 const formatRole = (role) => roleNames[role] || role;
 
@@ -88,7 +119,7 @@ function useResource(token, path, refreshKey = 0) {
 function Brand({ compact = false }) {
   return <div className={`brand ${compact ? "brand-compact" : ""}`}>
     <div className="brand-mark"><span /><span /><span /></div>
-    <div><strong>MIDNIGHT</strong><small>GARAGE MANAGEMENT</small></div>
+    <div><strong>TEMPARK</strong><small>MANAJEMEN PARKIR</small></div>
   </div>;
 }
 
@@ -120,31 +151,17 @@ function LoginScreen({ onLogin }) {
   }
 
   return <main className="login-shell">
-    <section className="login-aside">
-      <Brand />
-      <div className="login-aside-copy">
-        <span className="eyebrow"><i className="live-dot" />PARKING OPERATIONS PLATFORM</span>
-        <h1>Every arrival.<br /><span>Handled with care.</span></h1>
-        <p>One calm, considered workspace for the people who keep your garage moving.</p>
-        <div className="login-steps">
-          <div className="login-step"><span>01</span><div><strong>Verify your account</strong><small>Secure sign-in for every team role.</small></div></div>
-          <div className="login-step"><span>02</span><div><strong>Follow your workflow</strong><small>Only the tools for your shift and role.</small></div></div>
-          <div className="login-step"><span>03</span><div><strong>Keep traffic flowing</strong><small>Clear entry, payment, and exit steps.</small></div></div>
-        </div>
-      </div>
-      <span className="login-footer-copy">MIDNIGHT GARAGE · BUILT FOR BETTER PARKING</span>
-    </section>
     <section className="login-main">
       <div className="login-card">
-        <div className="login-card-heading"><div className="login-mobile-brand"><Brand compact /></div><div className="panel-kicker">WELCOME TO TEMPARK</div><h2>Sign in to continue</h2><p>Select your role to open the right workspace.</p></div>
+        <div className="login-card-heading"><div className="panel-kicker">SELAMAT DATANG DI TEMPARK</div><h2>Masuk untuk melanjutkan</h2><p>Pilih peran untuk membuka ruang kerja yang sesuai.</p></div>
         <div className="role-picker">{roles.map((role) => <button key={role.id} type="button" className={`role-option ${expectedRole === role.id ? "role-option-active" : ""}`} onClick={() => { setExpectedRole(role.id); setError(""); }}><span className="role-icon"><Icon name={role.icon} size={16} /></span><span className="role-copy"><strong>{role.title}</strong><small>{role.description}</small></span><i className="role-radio" /></button>)}</div>
         <form className="login-form" onSubmit={submit}>
-          <label className="form-label">USERNAME<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" required /></label>
-          <label className="form-label">PASSWORD<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
+          <label className="form-label">NAMA PENGGUNA<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Masukkan nama pengguna" required /></label>
+          <label className="form-label">KATA SANDI<PasswordField autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Masukkan kata sandi" required /></label>
           {error && <InlineError>{error}</InlineError>}
-          <button className="button button-primary login-submit" disabled={loading}>{loading ? <><span className="button-spinner" />Signing in…</> : <>Continue as {selectedRole?.title}<Icon name="chevron" size={16} /></>}</button>
+          <button className="button button-primary login-submit" disabled={loading}>{loading ? <><span className="button-spinner" />Sedang masuk…</> : <>Lanjut sebagai {selectedRole?.title}<Icon name="chevron" size={16} /></>}</button>
         </form>
-        <p className="login-note">Credentials are verified by the TemPark server.</p>
+        <p className="login-note">Kredensial diverifikasi oleh server TemPark.</p>
       </div>
     </section>
   </main>;
@@ -208,6 +225,26 @@ function useToast() {
 function Toast({ message, onClose }) {
   if (!message) return null;
   return <div className="toast"><span className="toast-check"><Icon name="check" size={15} /></span>{message}<button onClick={onClose} aria-label="Tutup notifikasi"><Icon name="close" size={14} /></button></div>;
+}
+
+function ConfirmDialog({ title, message, open, loading, onCancel, onConfirm }) {
+  if (!open) return null;
+  return <div className="confirm-backdrop" onMouseDown={(event) => {
+    if (event.target === event.currentTarget && !loading) onCancel();
+  }}>
+    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <span className="confirm-icon"><Icon name="warning" size={20} /></span>
+      <div className="panel-kicker">KONFIRMASI</div>
+      <h2 id="confirm-title">{title}</h2>
+      <p id="confirm-message">{message}</p>
+      <div className="confirm-actions">
+        <button type="button" className="button button-outline" onClick={onCancel} disabled={loading}>Batal</button>
+        <button type="button" className="button button-danger" onClick={onConfirm} disabled={loading}>
+          {loading ? <><span className="button-spinner" />Menghapus…</> : "Hapus"}
+        </button>
+      </div>
+    </section>
+  </div>;
 }
 
 function CapacitySummary({ capacity }) {
@@ -369,6 +406,8 @@ function AdminUsersPage({ token, onToast }) {
   const [form, setForm] = useState({ nama: "", username: "", password: "", role: "PETUGAS_MASUK" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   function openCreate() {
     setEditing(null);
@@ -400,19 +439,27 @@ function AdminUsersPage({ token, onToast }) {
       setSaving(false);
     }
   }
-  async function remove(user) {
-    if (!window.confirm(`Hapus akun ${user.nama} (${user.username})?`)) return;
+  function remove(user) {
+    setDeleteTarget(user);
+  }
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/admin/users/${user.id}`, { token, method: "DELETE" });
+      await apiRequest(`/admin/users/${deleteTarget.id}`, { token, method: "DELETE" });
       setRefresh((value) => value + 1);
+      setDeleteTarget(null);
       onToast("Akun petugas berhasil dihapus.");
     } catch (requestError) {
       onToast(requestError.message);
+    } finally {
+      setDeleting(false);
     }
   }
   return <>
     <PageHeading title="Data petugas" description="Kelola akun dan hak akses untuk setiap swimlane." actions={<button className="button button-primary button-small" onClick={openCreate}><Icon name="plus" size={15} />Tambah petugas</button>} />
-    {formOpen && <Panel className="editor-panel"><div className="panel-heading"><div><div className="panel-kicker">{editing ? "UBAH AKUN" : "AKUN BARU"}</div><h2>{editing ? "Perbarui data petugas" : "Buat akun petugas"}</h2></div><button className="icon-button" onClick={() => setFormOpen(false)} aria-label="Tutup form"><Icon name="close" /></button></div><form className="editor-form" onSubmit={submit}><label className="form-label">NAMA LENGKAP<input value={form.nama} onChange={(event) => setForm({ ...form, nama: event.target.value })} required /></label><label className="form-label">USERNAME<input value={form.username} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, username: event.target.value })} required /></label><label className="form-label">PERAN<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}><option value="PETUGAS_MASUK">Petugas gerbang masuk</option><option value="PETUGAS_KELUAR">Petugas gerbang keluar</option><option value="ADMIN">Admin</option><option value="OWNER">Owner</option></select></label><label className="form-label">{editing ? "PASSWORD BARU (OPSIONAL)" : "PASSWORD"}<input type="password" minLength={6} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required={!editing} /></label>{error && <InlineError>{error}</InlineError>}<div className="editor-actions"><button type="button" className="button button-outline button-small" onClick={() => setFormOpen(false)}>Batal</button><button className="button button-primary button-small" disabled={saving}>{saving ? "Menyimpan…" : editing ? "Simpan perubahan" : "Buat akun"}</button></div></form></Panel>}
+    <ConfirmDialog open={Boolean(deleteTarget)} loading={deleting} title="Hapus akun petugas?" message={deleteTarget ? `Akun ${deleteTarget.nama} (${deleteTarget.username}) akan dihapus.` : ""} onCancel={() => setDeleteTarget(null)} onConfirm={confirmRemove} />
+    {formOpen && <Panel className="editor-panel"><div className="panel-heading"><div><div className="panel-kicker">{editing ? "UBAH AKUN" : "AKUN BARU"}</div><h2>{editing ? "Perbarui data petugas" : "Buat akun petugas"}</h2></div><button className="icon-button" onClick={() => setFormOpen(false)} aria-label="Tutup form"><Icon name="close" /></button></div><form className="editor-form" onSubmit={submit}><label className="form-label">NAMA LENGKAP<input value={form.nama} onChange={(event) => setForm({ ...form, nama: event.target.value })} required /></label><label className="form-label">USERNAME<input value={form.username} disabled={Boolean(editing)} onChange={(event) => setForm({ ...form, username: event.target.value })} required /></label><label className="form-label">PERAN<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}><option value="PETUGAS_MASUK">Petugas gerbang masuk</option><option value="PETUGAS_KELUAR">Petugas gerbang keluar</option><option value="ADMIN">Admin</option><option value="OWNER">Owner</option></select></label><label className="form-label">{editing ? "PASSWORD BARU (OPSIONAL)" : "PASSWORD"}<PasswordField minLength={6} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required={!editing} autoComplete="new-password" /></label>{error && <InlineError>{error}</InlineError>}<div className="editor-actions"><button type="button" className="button button-outline button-small" onClick={() => setFormOpen(false)}>Batal</button><button className="button button-primary button-small" disabled={saving}>{saving ? "Menyimpan…" : editing ? "Simpan perubahan" : "Buat akun"}</button></div></form></Panel>}
     {resource.loading && !resource.data ? <LoadingPanel /> : resource.error ? <ErrorPanel error={resource.error} onRetry={() => setRefresh((value) => value + 1)} /> : <Panel className="data-panel"><div className="panel-heading"><div><div className="panel-kicker">MANAJEMEN AKUN</div><h2>Pengguna terdaftar <span className="heading-count">{resource.data?.length || 0}</span></h2></div></div><div className="table-scroll"><table className="data-table"><thead><tr><th>NAMA</th><th>USERNAME</th><th>PERAN</th><th>BERGABUNG</th><th /></tr></thead><tbody>{resource.data?.map((user) => <tr key={user.id}><td className="admin-name-cell"><span className="avatar table-avatar">{(user.nama || "U").slice(0, 2).toUpperCase()}</span><strong>{user.nama}</strong></td><td>{user.username}</td><td><span className="role-badge">{formatRole(user.role)}</span></td><td>{dateTime(user.createdAt)}</td><td><div className="row-actions"><button className="button button-outline button-small" onClick={() => openEdit(user)}>Ubah</button><button className="button button-danger button-small" onClick={() => remove(user)}>Hapus</button></div></td></tr>)}</tbody></table>{!resource.data?.length && <EmptyState title="Belum ada akun petugas" />}</div></Panel>}
   </>;
 }
@@ -423,6 +470,8 @@ function AdminTariffsPage({ token, onToast }) {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   function openForm(tariff = null) {
     setForm(tariff ? { id: tariff.id, jenisKendaraan: tariff.jenisKendaraan, tarifPerJam: String(tariff.tarifPerJam) } : { id: null, jenisKendaraan: "", tarifPerJam: "" });
     setError("");
@@ -443,19 +492,27 @@ function AdminTariffsPage({ token, onToast }) {
       setSaving(false);
     }
   }
-  async function remove(tariff) {
-    if (!window.confirm(`Hapus tarif ${tariff.jenisKendaraan}?`)) return;
+  function remove(tariff) {
+    setDeleteTarget(tariff);
+  }
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/admin/tarif/${tariff.id}`, { token, method: "DELETE" });
+      await apiRequest(`/admin/tarif/${deleteTarget.id}`, { token, method: "DELETE" });
       setRefresh((value) => value + 1);
+      setDeleteTarget(null);
       onToast("Tarif kendaraan dihapus.");
     } catch (requestError) {
       onToast(requestError.message);
+    } finally {
+      setDeleting(false);
     }
   }
   return <>
     <PageHeading title="Tarif kendaraan" description="Jenis kendaraan yang terdaftar dipakai untuk validasi saat gerbang masuk dan menghitung tarif keluar." actions={<button className="button button-primary button-small" onClick={() => openForm()}><Icon name="plus" size={15} />Tambah tarif</button>} />
-    {form && <Panel className="editor-panel"><div className="panel-heading"><div><div className="panel-kicker">{form.id ? "UBAH TARIF" : "TARIF BARU"}</div><h2>{form.id ? "Perbarui tarif kendaraan" : "Tambahkan jenis kendaraan"}</h2></div><button className="icon-button" onClick={() => setForm(null)} aria-label="Tutup form"><Icon name="close" /></button></div><form className="editor-form two-field-form" onSubmit={submit}><label className="form-label">JENIS KENDARAAN<input value={form.jenisKendaraan} onChange={(event) => setForm({ ...form, jenisKendaraan: event.target.value.toUpperCase() })} placeholder="MOTOR / MOBIL" required /></label><label className="form-label">TARIF PER JAM<input type="number" min="0" step="1" value={form.tarifPerJam} onChange={(event) => setForm({ ...form, tarifPerJam: event.target.value })} required /></label>{error && <InlineError>{error}</InlineError>}<div className="editor-actions"><button type="button" className="button button-outline button-small" onClick={() => setForm(null)}>Batal</button><button className="button button-primary button-small" disabled={saving}>{saving ? "Menyimpan…" : "Simpan tarif"}</button></div></form></Panel>}
+    <ConfirmDialog open={Boolean(deleteTarget)} loading={deleting} title="Hapus tarif kendaraan?" message={deleteTarget ? `Tarif ${deleteTarget.jenisKendaraan} akan dihapus.` : ""} onCancel={() => setDeleteTarget(null)} onConfirm={confirmRemove} />
+    {form && <Panel className="editor-panel"><div className="panel-heading"><div><div className="panel-kicker">{form.id ? "UBAH TARIF" : "TARIF BARU"}</div><h2>{form.id ? "Perbarui tarif kendaraan" : "Tambahkan jenis kendaraan"}</h2></div><button className="icon-button" onClick={() => setForm(null)} aria-label="Tutup form"><Icon name="close" /></button></div><form className="editor-form two-field-form" onSubmit={submit}><label className="form-label">JENIS KENDARAAN<input value={form.jenisKendaraan} onChange={(event) => setForm({ ...form, jenisKendaraan: event.target.value.toUpperCase() })} placeholder="MOTOR / MOBIL" required /></label><label className="form-label">TARIF PER JAM<input type="text" inputMode="numeric" autoComplete="off" aria-describedby="tariff-rate-hint" placeholder="Contoh: 67.000" value={formatIntegerInput(form.tarifPerJam)} onChange={(event) => setForm({ ...form, tarifPerJam: event.target.value.replace(/\D/g, "") })} required /><small className="form-hint tariff-input-hint" id="tariff-rate-hint">Masukkan nominal rupiah, contoh 67.000.</small></label>{error && <InlineError>{error}</InlineError>}<div className="editor-actions"><button type="button" className="button button-outline button-small" onClick={() => setForm(null)}>Batal</button><button className="button button-primary button-small" disabled={saving}>{saving ? "Menyimpan…" : "Simpan tarif"}</button></div></form></Panel>}
     {resource.loading && !resource.data ? <LoadingPanel /> : resource.error ? <ErrorPanel error={resource.error} onRetry={() => setRefresh((value) => value + 1)} /> : <div className="rate-management-grid">{resource.data?.map((item) => <Panel key={item.id} className="rate-management-card"><div className="rate-card-icon"><Icon name={item.jenisKendaraan.includes("MOTOR") ? "vehicle" : "car"} size={19} /></div><div className="panel-kicker">JENIS KENDARAAN</div><h2>{item.jenisKendaraan}</h2><div className="rate-management-price">{currency(item.tarifPerJam)}<span> / jam</span></div><div className="rate-card-actions"><button className="button button-outline button-small" onClick={() => openForm(item)}>Ubah tarif</button><button className="button button-danger button-small" onClick={() => remove(item)}>Hapus</button></div></Panel>)}{!resource.data?.length && <Panel className="data-panel"><EmptyState title="Tarif belum tersedia" description="Tambahkan tarif agar petugas dapat mencatat kendaraan masuk." /></Panel>}</div>}
   </>;
 }
@@ -659,5 +716,5 @@ export default function WorkflowApp() {
     content = <ExitWorkspace token={session.token} onToast={showToast} refreshKey={refreshKey} onRefresh={refresh} />;
   }
 
-  return <div className="app-shell workflow-shell"><Sidebar user={session.user} active={active} onNavigate={navigate} onLogout={logout} open={mobileOpen} onClose={() => setMobileOpen(false)} /><main className="main-area"><Topbar user={session.user} title={pageTitle} onMenu={() => setMobileOpen(true)} /><div className="content-area workflow-content">{content}</div><footer className="app-footer"><span>© 2026 TemPark · Midnight Garage</span><span><i className="live-dot" />Terhubung dengan alur kerja server</span></footer></main><Toast message={toast} onClose={clearToast} /></div>;
+  return <div className="app-shell workflow-shell"><Sidebar user={session.user} active={active} onNavigate={navigate} onLogout={logout} open={mobileOpen} onClose={() => setMobileOpen(false)} /><main className="main-area"><Topbar user={session.user} title={pageTitle} onMenu={() => setMobileOpen(true)} /><div className="content-area workflow-content">{content}</div><footer className="app-footer"><span>© 2026 TemPark</span><span><i className="live-dot" />Terhubung dengan alur kerja server</span></footer></main><Toast message={toast} onClose={clearToast} /></div>;
 }
